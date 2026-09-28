@@ -208,13 +208,13 @@ class TextSearchSlicer extends React.Component<ITextSearchSlicerProps, ITextSear
                                                 value={this.state.inputText}
                                                 onChange={this.onTextInputChange}
                                                 onKeyDown={this.onTextInputKeyDown}
-                                                onBlur={this.onTextInputBlur} />
-                                            <button className="input-button" onClick={this.onSearchButtonClick}>
+                                                 />
+                                            {/* <button className="input-button" onClick={this.onSearchButtonClick}>
                                                 {  <EnterIcon/>  }
-                                            </button>
+                                            </button>*/}
                                             <button className="input-button" onClick={this.onClearButtonClick}>
                                                 <CrossIcon></CrossIcon >
-                                            </button>
+                                            </button> 
                                         </div>
 
                                         {
