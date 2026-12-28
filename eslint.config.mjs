@@ -5,6 +5,6 @@ export default [
     powerbiVisualsConfigs.configs.recommended,
     ...tseslint.configs.recommended,
     {
-        ignores: ["node_modules/**", "dist/**", ".vscode/**", ".tmp/**", "assets/**", "style/**"],
+        ignores: ["node_modules/**", "dist/**", ".vscode/**", ".tmp/**", "assets/**", "style/**", ".github/**"],
     },
 ];

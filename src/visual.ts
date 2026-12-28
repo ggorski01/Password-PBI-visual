@@ -46,14 +46,14 @@ class Visual implements IVisual {
     private formattingSettings: VisualFormattingSettingsModel = new VisualFormattingSettingsModel;
     private formattingSettingsService: FormattingSettingsService;
 
-    private reactRoot: React.ComponentElement<any, any>;
+    private reactRoot: React.ReactElement;
+    private host: powerbi.extensibility.visual.IVisualHost;
 
     private selectionManager: ISelectionManager;
     private eventService: IVisualEventService;
 
     constructor(options: VisualConstructorOptions) {
-        console.log("Visual constructor", options);
-        
+        this.host = options.host;
         this.selectionManager = options.host.createSelectionManager();
         this.eventService = options.host.eventService;
         this.formattingSettingsService = new FormattingSettingsService();
@@ -68,19 +68,51 @@ class Visual implements IVisual {
 
     public update(options: VisualUpdateOptions) {
         this.eventService.renderingStarted(options);
-        
-        console.log('Visual update', options);
-        
-        this.formattingSettings = this.formattingSettingsService.populateFormattingSettingsModel(VisualFormattingSettingsModel, options.dataViews?.[0]);
-        
-        const newState = this.getUpdatedVisualState(options);
-        TextSearchSlicer.update(newState);
 
-        this.eventService.renderingFinished(options);
+        try {
+            this.formattingSettings = this.formattingSettingsService.populateFormattingSettingsModel(VisualFormattingSettingsModel, options.dataViews?.[0]);
+            this.applyHighContrast();
+
+            const newState = this.getUpdatedVisualState(options);
+            TextSearchSlicer.update(newState);
+
+            this.eventService.renderingFinished(options);
+        } catch (error) {
+            this.eventService.renderingFailed(options, String(error));
+        }
+    }
+
+    // In high contrast mode, replace the report colors with the theme colors
+    private applyHighContrast() {
+        const palette = this.host.colorPalette;
+        if (!palette.isHighContrast) {
+            return;
+        }
+
+        const foreground = { value: palette.foreground.value };
+        const background = { value: palette.background.value };
+        const { inputCard, inputActionCard, targetCard } = this.formattingSettings;
+
+        inputCard.fontColor.value = foreground;
+        inputCard.backgroundColor.value = background;
+        inputCard.borderColor.value = foreground;
+        inputCard.borderThickness.value = Math.max(inputCard.borderThickness.value, 2);
+        inputCard.placeholderFontColor.value = foreground;
+
+        inputActionCard.fontColor.value = foreground;
+        inputActionCard.hoverFontColor.value = foreground;
+        inputActionCard.activeFontColor.value = foreground;
+
+        targetCard.fontColor.value = foreground;
+        targetCard.backgroundColor.value = background;
+        targetCard.hoverFontColor.value = background;
+        targetCard.hoverBackgroundColor.value = foreground;
+        targetCard.activeFontColor.value = background;
+        targetCard.activeBackgroundColor.value = foreground;
     }
 
     private getUpdatedVisualState(options: VisualUpdateOptions): ITextSearchSlicerState {
-        const categories = options.dataViews[0].categorical?.categories;
+        const categories = options.dataViews?.[0]?.categorical?.categories;
         const filter = options.jsonFilters && options.jsonFilters[0] as IAdvancedFilter;
         const currentFilterValue = filter?.conditions?.[0]?.value?.toString() || "";
         const currentFilterTarget = filter && filter.target as IFilterColumnTarget;
@@ -111,14 +143,15 @@ class Visual implements IVisual {
                 const target = {
                     table: queryName.substring(0, queryNameSeparatorIndex),
                     column: queryName.substring(queryNameSeparatorIndex + 1),
-                    displayName: category.source.displayName
+                    displayName: category.source.displayName,
+                    isNumeric: !!category.source.type?.numeric
                 };
                 newState.targets!.push(target);
 
                 // if iterated target is currently filtred
                 if (currentFilterTarget && currentFilterTarget.table === target.table && currentFilterTarget.column === target.column) {
-                    newState.currentFilterTargetIndex = i;
-                    newState.currentTargetIndex = i;
+                    newState.currentFilterTargetIndex = newState.targets!.length - 1;
+                    newState.currentTargetIndex = newState.targets!.length - 1;
                 }
             }
         }

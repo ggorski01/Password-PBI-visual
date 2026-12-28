@@ -3,9 +3,8 @@ import ITextSearchSlicerTarget from "../models/ITextSearchSlicerTarget";
 import * as React from "react";
 import TextSearchFilterService from "../services/textSearchFilterService";
 import { VisualFormattingSettingsModel } from "../settings";
-// @ts-ignore CSS side-effect imports are handled by the visual bundler.
 import "../style/TextSearchSlicer.css";
-import { CrossIcon, SearchIcon, EnterIcon } from "./InputButtonIcons";
+import { CrossIcon, EnterIcon } from "./InputButtonIcons";
 import NoFieldsPlaceholder from "./NoFieldsPlaceholder";
 import { pixelConverter as PixelConverter } from "powerbi-visuals-utils-typeutils";
 
@@ -52,7 +51,7 @@ const initialState: ITextSearchSlicerState = {
 
 
 class TextSearchSlicer extends React.Component<ITextSearchSlicerProps, ITextSearchSlicerState> {
-    private static updateCallback: UpdateVisualComponent;
+    private static updateCallback: UpdateVisualComponent | undefined;
 
     public static update(newState: ITextSearchSlicerState) {
         if (typeof TextSearchSlicer.updateCallback === 'function') {
@@ -73,7 +72,7 @@ class TextSearchSlicer extends React.Component<ITextSearchSlicerProps, ITextSear
         this.applyFilter = this.applyFilter.bind(this);
     }
 
-    public componentWillMount() {
+    public componentDidMount() {
         TextSearchSlicer.updateCallback = (newState: ITextSearchSlicerState): void => {
             this.setState(prevState => ({
                 ...prevState,
@@ -88,7 +87,7 @@ class TextSearchSlicer extends React.Component<ITextSearchSlicerProps, ITextSear
     }
 
     public componentWillUnmount() {
-        TextSearchSlicer.updateCallback;
+        TextSearchSlicer.updateCallback = undefined;
     }
 
     private onTextInputChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -207,14 +206,15 @@ class TextSearchSlicer extends React.Component<ITextSearchSlicerProps, ITextSear
                                                 className="input-field"
                                                 placeholder={this.state.formattingSettings?.inputCard?.placeholderString.value}
                                                 type="password"
+                                                aria-label={this.state.formattingSettings?.inputCard?.placeholderString.value || "Password"}
                                                 value={this.state.inputText ?? ""}
                                                 onChange={this.onTextInputChange}
                                                 onKeyDown={this.onTextInputKeyDown}
                                                  />
-                                            {/* <button className="input-button" onClick={this.onSearchButtonClick}>
-                                                {  <EnterIcon/>  }
-                                            </button>*/}
-                                            <button className="input-button" onClick={this.onClearButtonClick}>
+                                            <button type="button" className="input-button" aria-label="Search" title="Search" onClick={this.onSearchButtonClick}>
+                                                <EnterIcon />
+                                            </button>
+                                            <button type="button" className="input-button" aria-label="Clear" title="Clear" onClick={this.onClearButtonClick}>
                                                 <CrossIcon></CrossIcon >
                                             </button> 
                                         </div>
@@ -223,7 +223,7 @@ class TextSearchSlicer extends React.Component<ITextSearchSlicerProps, ITextSear
                                             (this.state.targets.length > 1) ? (
                                                 <div className="target-container">
                                                     {this.state.targets.map((target, targetIndex) => (
-                                                        <button className={`target-button ${this.state.currentTargetIndex == targetIndex ? "target-button__active" : ""}`} onClick={() => this.onTargetButtonClick(targetIndex)}>
+                                                        <button type="button" key={`${target.table}.${target.column}`} aria-pressed={this.state.currentTargetIndex == targetIndex} className={`target-button ${this.state.currentTargetIndex == targetIndex ? "target-button__active" : ""}`} onClick={() => this.onTargetButtonClick(targetIndex)}>
                                                             {target.displayName}
                                                         </button>
                                                     ))}

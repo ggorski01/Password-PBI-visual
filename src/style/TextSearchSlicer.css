@@ -1,5 +1,6 @@
-*:focus {
-    outline: 1px solid transparent;
+*:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
 }
 
 .visual-container {

@@ -224,6 +224,7 @@
     "supportsHighlight": false,	
     "supportsSynchronizingFilterState": true,	
     "supportsLandingPage": true,
+    "supportsKeyboardFocus": true,
     "supportsEmptyDataView": true,
     "privileges": []
 }
