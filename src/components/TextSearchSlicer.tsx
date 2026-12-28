@@ -3,6 +3,7 @@ import ITextSearchSlicerTarget from "../models/ITextSearchSlicerTarget";
 import * as React from "react";
 import TextSearchFilterService from "../services/textSearchFilterService";
 import { VisualFormattingSettingsModel } from "../settings";
+// @ts-ignore CSS side-effect imports are handled by the visual bundler.
 import "../style/TextSearchSlicer.css";
 import { CrossIcon, SearchIcon, EnterIcon } from "./InputButtonIcons";
 import NoFieldsPlaceholder from "./NoFieldsPlaceholder";
@@ -15,12 +16,12 @@ interface ITextSearchSlicerState {
     isLoaded?: boolean,
     width?: number,
     height?: number,
-    formattingSettings?: VisualFormattingSettingsModel,
-    inputText?: string,
-    targets?: ITextSearchSlicerTarget[],
-    currentTargetIndex?: number,
-    currentFilterValue?: string,
-    currentFilterTargetIndex?: number
+    formattingSettings?: VisualFormattingSettingsModel | null,
+    inputText?: string | null,
+    targets?: ITextSearchSlicerTarget[] | null,
+    currentTargetIndex?: number | null,
+    currentFilterValue?: string | null,
+    currentFilterTargetIndex?: number | null
 }
 
 type UpdateVisualComponent = (newState: ITextSearchSlicerState) => void;
@@ -51,7 +52,7 @@ const initialState: ITextSearchSlicerState = {
 
 
 class TextSearchSlicer extends React.Component<ITextSearchSlicerProps, ITextSearchSlicerState> {
-    private static updateCallback: UpdateVisualComponent = null;
+    private static updateCallback: UpdateVisualComponent;
 
     public static update(newState: ITextSearchSlicerState) {
         if (typeof TextSearchSlicer.updateCallback === 'function') {
@@ -79,7 +80,7 @@ class TextSearchSlicer extends React.Component<ITextSearchSlicerProps, ITextSear
                 ...newState,
                 // set selected target index if it is present in newState otherwise check if previous index is in bound and possibly set to 0
                 currentTargetIndex: (newState.currentTargetIndex === null || newState.currentTargetIndex === undefined) ?
-                    (((newState.targets === null || newState.targets === undefined) || (prevState.currentTargetIndex <= newState.targets.length - 1)) ? prevState.currentTargetIndex : 0)
+                    (((newState.targets === null || newState.targets === undefined) || prevState.currentTargetIndex === null || prevState.currentTargetIndex === undefined || (prevState.currentTargetIndex <= newState.targets.length - 1)) ? prevState.currentTargetIndex : 0)
                     :
                     newState.currentTargetIndex
             }));
@@ -87,7 +88,7 @@ class TextSearchSlicer extends React.Component<ITextSearchSlicerProps, ITextSear
     }
 
     public componentWillUnmount() {
-        TextSearchSlicer.updateCallback = null;
+        TextSearchSlicer.updateCallback;
     }
 
     private onTextInputChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -131,12 +132,13 @@ class TextSearchSlicer extends React.Component<ITextSearchSlicerProps, ITextSear
         this.applyFilter(selectedIndex);
     }
 
-    private applyFilter(newTargetIndex: number = null) {
-        const targetIndex = newTargetIndex === null ? this.state.currentTargetIndex : newTargetIndex;
+    private applyFilter(newTargetIndex?: number) {
+        const targetIndex = newTargetIndex ?? this.state.currentTargetIndex ?? 0;
+        const target = this.state.targets?.[targetIndex];
 
         const value = this.state.inputText;
-        if (value !== null && value !== undefined && value !== "") {
-            this.props.textSearchFilterService.setFilter(value, this.state.targets[targetIndex]);
+        if (value !== null && value !== undefined && value !== "" && target) {
+            this.props.textSearchFilterService.setFilter(value, target);
         }
         else {
             this.props.textSearchFilterService.clearFilter();
@@ -162,11 +164,11 @@ class TextSearchSlicer extends React.Component<ITextSearchSlicerProps, ITextSear
                 --visualHeight: ${this.state.height}px;
                 --visualWidth: ${this.state.width}px;
                 --fontFamily: ${this.state.formattingSettings?.generalCard?.fontFamily.value};
-                --fontSize: ${PixelConverter.fromPointToPixel(this.state.formattingSettings?.generalCard?.fontSize.value)}px;
+                --fontSize: ${PixelConverter.fromPointToPixel(this.state.formattingSettings?.generalCard?.fontSize.value||12)}px;
                 
                 --inputFieldFontColor: ${this.state.formattingSettings?.inputCard?.fontColor.value.value};
                 --inputFieldBackgroundColor: ${this.state.formattingSettings?.inputCard?.backgroundColor.value.value};
-                --inputFieldPadding: ${this.getInputFieldPadding(this.state.formattingSettings?.inputCard?.padding.value)};
+                --inputFieldPadding: ${this.getInputFieldPadding(this.state.formattingSettings?.inputCard?.padding.value||0)};
                 --inputFieldBorderColor: ${this.state.formattingSettings?.inputCard?.borderColor.value.value};
                 --inputFieldBorderThickness: ${this.state.formattingSettings?.inputCard?.borderThickness.value}px;
                 --inputFieldBorderRadius: ${this.state.formattingSettings?.inputCard?.borderRadius.value}px;
@@ -178,7 +180,7 @@ class TextSearchSlicer extends React.Component<ITextSearchSlicerProps, ITextSear
                 --inputActionActiveFontColor: ${this.state.formattingSettings?.inputActionCard?.activeFontColor.value.value};
 
                 --targetButtonBorderRadius: ${this.state.formattingSettings?.targetCard?.borderRadius.value}px;
-                --targetButtonPadding: ${this.getTargetButtonPadding(this.state.formattingSettings?.targetCard?.padding.value)};
+                --targetButtonPadding: ${this.getTargetButtonPadding(this.state.formattingSettings?.targetCard?.padding.value||0)};
                 
                 --targetButtonFontColor: ${this.state.formattingSettings?.targetCard?.fontColor.value.value};
                 --targetButtonBackgroundColor: ${this.state.formattingSettings?.targetCard?.backgroundColor.value.value};
@@ -205,7 +207,7 @@ class TextSearchSlicer extends React.Component<ITextSearchSlicerProps, ITextSear
                                                 className="input-field"
                                                 placeholder={this.state.formattingSettings?.inputCard?.placeholderString.value}
                                                 type="password"
-                                                value={this.state.inputText}
+                                                value={this.state.inputText ?? ""}
                                                 onChange={this.onTextInputChange}
                                                 onKeyDown={this.onTextInputKeyDown}
                                                  />

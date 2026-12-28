@@ -225,11 +225,5 @@
     "supportsSynchronizingFilterState": true,	
     "supportsLandingPage": true,
     "supportsEmptyDataView": true,
-    "tooltips": {
-        "supportedTypes": {
-            "default": true,
-            "canvas": true
-        }
-    },
     "privileges": []
 }

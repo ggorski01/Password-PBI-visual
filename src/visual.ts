@@ -71,7 +71,7 @@ class Visual implements IVisual {
         
         console.log('Visual update', options);
         
-        this.formattingSettings = this.formattingSettingsService.populateFormattingSettingsModel(VisualFormattingSettingsModel, options.dataViews);
+        this.formattingSettings = this.formattingSettingsService.populateFormattingSettingsModel(VisualFormattingSettingsModel, options.dataViews?.[0]);
         
         const newState = this.getUpdatedVisualState(options);
         TextSearchSlicer.update(newState);
