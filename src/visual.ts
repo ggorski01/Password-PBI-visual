@@ -43,7 +43,7 @@ import { FormattingSettingsService } from "powerbi-visuals-utils-formattingmodel
 class Visual implements IVisual {
     private target: HTMLElement;
     
-    private formattingSettings: VisualFormattingSettingsModel;
+    private formattingSettings: VisualFormattingSettingsModel = new VisualFormattingSettingsModel;
     private formattingSettingsService: FormattingSettingsService;
 
     private reactRoot: React.ComponentElement<any, any>;
@@ -82,7 +82,7 @@ class Visual implements IVisual {
     private getUpdatedVisualState(options: VisualUpdateOptions): ITextSearchSlicerState {
         const categories = options.dataViews[0].categorical?.categories;
         const filter = options.jsonFilters && options.jsonFilters[0] as IAdvancedFilter;
-        const currentFilterValue = filter && filter.conditions[0].value?.toString() || "";
+        const currentFilterValue = filter?.conditions?.[0]?.value?.toString() || "";
         const currentFilterTarget = filter && filter.target as IFilterColumnTarget;
 
         const newState: ITextSearchSlicerState = {
@@ -98,13 +98,22 @@ class Visual implements IVisual {
         if (categories) {
             for (let i = 0; i < categories.length; i++) {
                 const category = categories[i];
-                const queryNameSeparatorIndex = category.source.queryName.indexOf(".");
+                const queryName = category.source.queryName;
+                if (!queryName) {
+                    continue;
+                }
+
+                const queryNameSeparatorIndex = queryName.indexOf(".");
+                if (queryNameSeparatorIndex < 0) {
+                    continue;
+                }
+
                 const target = {
-                    table: category.source.queryName.substring(0, queryNameSeparatorIndex),
-                    column: category.source.queryName.substring(queryNameSeparatorIndex + 1),
+                    table: queryName.substring(0, queryNameSeparatorIndex),
+                    column: queryName.substring(queryNameSeparatorIndex + 1),
                     displayName: category.source.displayName
                 };
-                newState.targets.push(target);
+                newState.targets!.push(target);
 
                 // if iterated target is currently filtred
                 if (currentFilterTarget && currentFilterTarget.table === target.table && currentFilterTarget.column === target.column) {
